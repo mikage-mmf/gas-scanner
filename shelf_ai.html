@@ -10757,7 +10757,7 @@ function getLocationName(loc) {
   </main>
 
   <!-- 設定モーダル（Gemini APIキー等） -->
-  <div class="shelf-modal-backdrop" id="shelf-settings-modal" hidden>
+  <div class="shelf-modal-backdrop" id="shelf-settings-modal" role="dialog" aria-modal="true" hidden>
     <div class="shelf-modal-card">
       <h3 class="shelf-modal-title">⚙️ <span data-i18n="shelf.settingsTitle">背表紙AI 設定</span></h3>
       <p class="shelf-modal-desc" data-i18n="shelf.settingsDesc">
@@ -10824,7 +10824,7 @@ function getLocationName(loc) {
   </div>
 
   <!-- 点検履歴モーダル -->
-  <div class="shelf-modal-backdrop" id="shelf-logs-modal" hidden>
+  <div class="shelf-modal-backdrop" id="shelf-logs-modal" role="dialog" aria-modal="true" hidden>
     <div class="shelf-modal-card shelf-modal-lg">
       <div class="shelf-flex-between">
         <h3 class="shelf-modal-title">📋 <span data-i18n="shelf.logsModalTitle">過去の蔵書点検履歴</span></h3>
@@ -10857,7 +10857,7 @@ function getLocationName(loc) {
   </div>
 
   <!-- 本検索・選択ピッカーモーダル（AR本探し用） -->
-  <div class="shelf-modal-backdrop" id="shelf-book-picker-modal" hidden>
+  <div class="shelf-modal-backdrop" id="shelf-book-picker-modal" role="dialog" aria-modal="true" hidden>
     <div class="shelf-modal-card shelf-modal-md">
       <div class="shelf-flex-between">
         <h3 class="shelf-modal-title">🔍 <span data-i18n="shelf.pickerTitle">探す本を選択・検索</span></h3>
@@ -10918,7 +10918,7 @@ function getLocationName(loc) {
   </div>
 
   <!-- ISBNバーコード読み取りモーダル（AR探す本の設定用） -->
-  <div class="shelf-modal-backdrop" id="shelf-barcode-modal" hidden>
+  <div class="shelf-modal-backdrop" id="shelf-barcode-modal" role="dialog" aria-modal="true" hidden>
     <div class="shelf-modal-card shelf-modal-preview">
       <div class="shelf-flex-between shelf-mb-8">
         <h3 class="shelf-modal-title shelf-row-gap-8">
