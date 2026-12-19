@@ -17,6 +17,11 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+    /* HTML5標準 hidden属性の確実な適用 (規約第6章 6.2正当な例外) */
+    [hidden] {
+      display: none !important;
+    }
+
     body {
       font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #0f172a;
@@ -188,15 +193,6 @@
       text-shadow: 0 2px 6px rgba(0,0,0,0.7);
     }
 
-    .btn-return-host {
-      background: #38bdf8 !important;
-      color: #0f172a !important;
-      font-weight: 700 !important;
-      font-size: 0.95rem !important;
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4) !important;
-      border: none !important;
-    }
-
     /* 下部ステータス & コントロール */
     .control-panel {
       width: 100%;
@@ -240,7 +236,7 @@
       font-size: 1.05rem;
       font-weight: 700;
       cursor: pointer;
-      display: none; /* 初期は非表示 */
+      display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
@@ -291,15 +287,46 @@
       color: #f8fafc;
     }
 
+    /* 単体実行時の戻るボタン */
+    .btn-return-host {
+      margin-top: 14px;
+      width: 85%;
+      max-width: 260px;
+      height: 44px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.4);
+      border: none;
+    }
+
     /* 単体実行時の結果表示カード */
     #manual-result-card {
-      display: none;
       margin-top: 6px;
       padding: 10px;
       background: #1e293b;
       border: 1px solid #38bdf8;
       border-radius: 10px;
       text-align: center;
+    }
+
+    .manual-result-lbl {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .manual-result-code {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .btn-copy-result {
+      margin-top: 6px;
+      height: 34px;
+      font-size: 0.8rem;
     }
   </style>
 </head>
@@ -323,7 +350,7 @@
       <div id="success-overlay" class="success-overlay">
         <span class="success-icon">✅</span>
         <div id="success-code-display" class="success-code"></div>
-        <button id="btn-return-host" class="btn btn-return-host" type="button" style="margin-top: 14px; width: 85%; max-width: 260px; height: 44px; display: none;">
+        <button id="btn-return-host" class="btn btn-return-host" type="button" hidden>
           <span id="btn-return-host-text">↩️ タブを閉じて戻る</span>
         </button>
       </div>
@@ -335,14 +362,14 @@
     <div id="status-area" class="ready">カメラを起動しています...</div>
     
     <!-- 1冊で終了ボタン（セッション連動スキャン時に出現） -->
-    <button id="btn-finish-checkout" type="button">
+    <button id="btn-finish-checkout" type="button" hidden>
       <span>🟢</span> <span id="btn-finish-checkout-text">この1冊で貸出を終了する</span>
     </button>
 
-    <div id="manual-result-card">
-      <div id="lbl-scan-result" style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 2px;">読み取り結果:</div>
-      <div id="manual-code" style="font-size: 1.15rem; font-weight: 700; color: #38bdf8;">-</div>
-      <button id="btn-copy" class="btn" style="margin-top: 6px; height: 34px; font-size: 0.8rem;"><span id="btn-copy-text">📋 クリップボードにコピー</span></button>
+    <div id="manual-result-card" hidden>
+      <div id="lbl-scan-result" class="manual-result-lbl">読み取り結果:</div>
+      <div id="manual-code" class="manual-result-code">-</div>
+      <button id="btn-copy" class="btn btn-copy-result" type="button"><span id="btn-copy-text">📋 クリップボードにコピー</span></button>
     </div>
 
     <div class="btn-group">
@@ -372,7 +399,9 @@
         stepRemaining: '✅ 利用者確認済（あと{count}冊）：本のシールをかざしてください',
         stepOneDone: '✅ 1冊目を登録しました（あと1冊可能）：2冊目をかざすか、下のボタンで終了できます',
         checkoutDone: '✅ 貸出を完了しました！',
-        badgeRemaining: '本のシール (あと{count}冊)'
+        badgeRemaining: '本のシール (あと{count}冊)',
+        defaultLabel: 'バーコード',
+        errGeneric: 'エラーが発生しました'
       },
       en: {
         title: 'Barcode Scanner',
@@ -392,7 +421,9 @@
         stepRemaining: '✅ Patron verified ({count} book(s) left): Scan book sticker',
         stepOneDone: '✅ 1st book registered (1 more allowed): Scan 2nd or finish below',
         checkoutDone: '✅ Checkout completed!',
-        badgeRemaining: 'Book Sticker ({count} left)'
+        badgeRemaining: 'Book Sticker ({count} left)',
+        defaultLabel: 'Barcode',
+        errGeneric: 'An error occurred'
       },
       'zh-CN': {
         title: '条码扫描器',
@@ -412,7 +443,9 @@
         stepRemaining: '✅ 读者已验证（还可借{count}本）：请扫描图书标签',
         stepOneDone: '✅ 第1本已登记（还可借1本）：可扫描第2本或点击下方结束',
         checkoutDone: '✅ 借书手续已完成！',
-        badgeRemaining: '图书标签 (剩余{count}本)'
+        badgeRemaining: '图书标签 (剩余{count}本)',
+        defaultLabel: '条形码',
+        errGeneric: '发生错误'
       },
       ko: {
         title: '바코드 스캐너',
@@ -432,7 +465,9 @@
         stepRemaining: '✅ 이용자 확인 완료 (남은 대출: {count}권): 도서 라벨을 스캔해 주세요',
         stepOneDone: '✅ 1권 등록 완료 (1권 더 가능): 2번째 도서를 스캔하거나 아래 버튼을 누르세요',
         checkoutDone: '✅ 대출이 완료되었습니다!',
-        badgeRemaining: '도서 라벨 (남은 수량: {count}권)'
+        badgeRemaining: '도서 라벨 (남은 수량: {count}권)',
+        defaultLabel: '바코드',
+        errGeneric: '오류가 발생했습니다'
       },
       pt: {
         title: 'Leitor de Código de Barras',
@@ -452,7 +487,9 @@
         stepRemaining: '✅ Usuário verificado ({count} livro(s) restante(s)): Escaneie a etiqueta',
         stepOneDone: '✅ 1º livro registrado (mais 1 permitido): Escaneie o 2º ou finalize abaixo',
         checkoutDone: '✅ Empréstimo concluído!',
-        badgeRemaining: 'Etiqueta do Livro ({count} restante(s))'
+        badgeRemaining: 'Etiqueta do Livro ({count} restante(s))',
+        defaultLabel: 'Código de barras',
+        errGeneric: 'Ocorreu um erro'
       },
       vi: {
         title: 'Máy quét mã vạch',
@@ -472,7 +509,9 @@
         stepRemaining: '✅ Đã xác nhận bạn đọc (còn {count} cuốn): Quét nhãn sách',
         stepOneDone: '✅ Đã đăng ký cuốn thứ 1 (còn được mượn 1 cuốn): Quét cuốn 2 hoặc hoàn tất bên dưới',
         checkoutDone: '✅ Đã hoàn tất mượn sách!',
-        badgeRemaining: 'Nhãn sách (còn {count} cuốn)'
+        badgeRemaining: 'Nhãn sách (còn {count} cuốn)',
+        defaultLabel: 'Mã vạch',
+        errGeneric: 'Đã xảy ra lỗi'
       },
       tl: {
         title: 'Barcode Scanner',
@@ -492,7 +531,9 @@
         stepRemaining: '✅ Kumpirmado ang patron ({count} aklat pa): I-scan ang sticker ng aklat',
         stepOneDone: '✅ Rehistrado na ang ika-1 aklat (pwede pa ang 1): I-scan ang ika-2 o tapusin sa ibaba',
         checkoutDone: '✅ Tapos na ang paghiram!',
-        badgeRemaining: 'Sticker ng Aklat ({count} natitira)'
+        badgeRemaining: 'Sticker ng Aklat ({count} natitira)',
+        defaultLabel: 'Barcode',
+        errGeneric: 'May naganap na error'
       }
     };
 
@@ -500,7 +541,6 @@
     const params = new URLSearchParams(window.location.search);
     let currentTargetInputId = params.get('target') || '';
     const scanMode = params.get('mode') || 'single';
-    let currentTargetLabel = params.get('label') || 'バーコード';
     let rawLang = params.get('lang') || 'ja';
     if (rawLang.startsWith('zh')) rawLang = 'zh-CN';
     else if (rawLang.startsWith('en')) rawLang = 'en';
@@ -519,10 +559,13 @@
       return str;
     }
 
+    let currentTargetLabel = params.get('label') || t('defaultLabel');
+
     // UI初期化（多言語反映）
+    document.documentElement.lang = currentLang;
     const titleEl = document.getElementById('scanner-title');
     if (titleEl) titleEl.textContent = t('title');
-    document.title = `${t('title')} (Camera Scanner)`;
+    document.title = t('title');
 
     const switchCamText = document.getElementById('btn-switch-cam-text');
     if (switchCamText) switchCamText.textContent = t('btnSwitchCam');
@@ -550,6 +593,12 @@
     const successOverlay = document.getElementById('success-overlay');
     const successCodeDisplay = document.getElementById('success-code-display');
     const btnFinishCheckout = document.getElementById('btn-finish-checkout');
+    const manualResultCard = document.getElementById('manual-result-card');
+    const manualCodeEl = document.getElementById('manual-code');
+    const btnReturnHost = document.getElementById('btn-return-host');
+    const btnCopy = document.getElementById('btn-copy');
+
+    let lastScannedCode = '';
 
     function updateBadge(label, isStepBook = false) {
       badgeEl.textContent = label;
@@ -581,7 +630,9 @@
         gain.connect(audioCtx.destination);
         osc.start();
         osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
+      } catch (e) {
+        console.warn('[Sound] ビープ音再生スキップ:', e);
+      }
     }
 
     let html5QrCode = null;
@@ -617,7 +668,9 @@
         try {
           await html5QrCode.stop();
           html5QrCode.clear();
-        } catch (e) {}
+        } catch (e) {
+          console.warn('[Camera] スキャナー停止スキップ:', e);
+        }
       }
 
       html5QrCode = new Html5Qrcode("reader-preview");
@@ -672,7 +725,7 @@
 
     function cleanBookBarcode(raw) {
       if (!raw) return '';
-      let c = String(raw).trim();
+      let c = String(raw).trim().normalize('NFKC');
       c = c.replace(/^\*+|\*+$/g, '');
       const nw7Match = c.match(/^[A-Da-d](\d{4,12})[A-Da-d]$/);
       if (nw7Match) {
@@ -731,16 +784,13 @@
       }
 
       if (!messageSent) {
-        document.getElementById('manual-result-card').style.display = 'block';
-        document.getElementById('manual-code').textContent = code;
-        document.getElementById('btn-copy').onclick = () => {
-          navigator.clipboard.writeText(code).then(() => alert(t('copied') + code));
-        };
+        lastScannedCode = code;
+        if (manualResultCard) manualResultCard.hidden = false;
+        if (manualCodeEl) manualCodeEl.textContent = code;
       }
 
       if (scanMode === 'single' && messageSent) {
-        const btnReturn = document.getElementById('btn-return-host');
-        if (btnReturn) btnReturn.style.display = 'flex';
+        if (btnReturnHost) btnReturnHost.hidden = false;
         setTimeout(() => window.close(), 550);
       } else if (scanMode === 'checkout-flow' && messageSent) {
         setTimeout(() => {
@@ -776,22 +826,22 @@
           
           if (remaining > 1) {
             setStatus('step', t('stepRemaining', { count: remaining }));
-            btnFinishCheckout.style.display = 'none';
+            btnFinishCheckout.hidden = true;
           } else if (remaining === 1) {
             setStatus('step', t('stepOneDone', { count: 1 }));
-            btnFinishCheckout.style.display = 'flex';
+            btnFinishCheckout.hidden = false;
           }
         } else if (step === 'COMPLETE') {
           playBeep(2200, 0.2);
-          btnFinishCheckout.style.display = 'none';
+          btnFinishCheckout.hidden = true;
           setStatus('success', t('checkoutDone'));
           setTimeout(() => {
             window.close();
           }, 800);
         }
       } else if (data.type === 'SCANNER_ERROR') {
-        setStatus('error', data.message || 'Error occurred');
-        btnFinishCheckout.style.display = 'none';
+        setStatus('error', data.message || t('errGeneric'));
+        btnFinishCheckout.hidden = true;
       }
     });
 
@@ -805,12 +855,22 @@
           window.opener.postMessage({
             type: 'FINISH_CHECKOUT_SESSION'
           }, '*');
-        } catch (e) {}
+        } catch (e) {
+          console.warn('[Scanner] 親ウィンドウへのpostMessage送信失敗:', e);
+        }
       }
 
       setTimeout(() => {
         window.close();
       }, 500);
+    });
+
+    // 結果コピーボタン（単一責任リスナー）
+    btnCopy?.addEventListener('click', () => {
+      if (!lastScannedCode) return;
+      navigator.clipboard.writeText(lastScannedCode).then(() => {
+        alert(t('copied') + lastScannedCode);
+      });
     });
 
     // カメラ切替（デバイス順次切替 ＆ facingMode切替のハイブリッド）
@@ -826,7 +886,7 @@
       await startCamera();
     });
 
-    document.getElementById('btn-return-host')?.addEventListener('click', () => {
+    btnReturnHost?.addEventListener('click', () => {
       window.close();
     });
 
@@ -838,7 +898,9 @@
             mode: scanMode,
             target: currentTargetInputId
           }, '*');
-        } catch (e) {}
+        } catch (e) {
+          console.warn('[Scanner] 親ウィンドウへのpostMessage送信失敗:', e);
+        }
       }
       window.close();
     });
