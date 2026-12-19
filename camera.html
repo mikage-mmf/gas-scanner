@@ -561,6 +561,41 @@
 
     let currentTargetLabel = params.get('label') || t('defaultLabel');
 
+    /**
+     * 親ウィンドウ（GAS Webアプリ / ローカル開発環境）の信頼オリジン検証 (SSOT)
+     * 許可パターン外のオリジンや未指定時は null を返し、postMessage の送受信を一切行わない（Fail-Closed）
+     */
+    function resolveTrustedParentOrigin(rawOrigin) {
+      if (!rawOrigin || typeof rawOrigin !== 'string') return null;
+      const trimmed = rawOrigin.trim();
+      let parsed;
+      try {
+        parsed = new URL(trimmed);
+      } catch (e) {
+        return null;
+      }
+      if (parsed.origin !== trimmed) return null;
+      if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(parsed.origin)) return parsed.origin;
+      if (/^https:\/\/script\.google\.com$/i.test(parsed.origin)) return parsed.origin;
+      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.origin)) return parsed.origin;
+      return null;
+    }
+
+    const trustedParentOrigin = resolveTrustedParentOrigin(params.get('parentOrigin'));
+
+    function postMessageToParent(payload) {
+      if (!trustedParentOrigin || !window.opener || window.opener.closed) {
+        return false;
+      }
+      try {
+        window.opener.postMessage(payload, trustedParentOrigin);
+        return true;
+      } catch (e) {
+        console.warn('[Scanner] 親ウィンドウへのpostMessage送信失敗:', e);
+        return false;
+      }
+    }
+
     // UI初期化（多言語反映）
     document.documentElement.lang = currentLang;
     const titleEl = document.getElementById('scanner-title');
@@ -768,19 +803,13 @@
       successOverlay.classList.add('visible');
       setStatus('success', t('success', { code: code }));
 
-      let messageSent = false;
-      if (window.opener && !window.opener.closed) {
-        try {
-          window.opener.postMessage({
-            type: 'LIBRARY_SCAN_RESULT',
-            code: code,
-            target: currentTargetInputId
-          }, '*');
-          messageSent = true;
-          console.log('[Scanner] Sent to opener:', code, currentTargetInputId);
-        } catch (e) {
-          console.warn('[Scanner] postMessage error:', e);
-        }
+      const messageSent = postMessageToParent({
+        type: 'LIBRARY_SCAN_RESULT',
+        code: code,
+        target: currentTargetInputId
+      });
+      if (messageSent) {
+        console.log('[Scanner] Sent to opener:', code, currentTargetInputId);
       }
 
       if (!messageSent) {
@@ -811,7 +840,10 @@
     }
 
     window.addEventListener('message', (event) => {
-      if (!event.data) return;
+      if (!event || !event.data) return;
+      if (!trustedParentOrigin || event.origin !== trustedParentOrigin || event.source !== window.opener) {
+        return;
+      }
       const data = event.data;
 
       if (data.type === 'UPDATE_SCANNER_STEP') {
@@ -850,15 +882,9 @@
       setStatus('success', t('checkoutDone'));
       btnFinishCheckout.disabled = true;
 
-      if (window.opener && !window.opener.closed) {
-        try {
-          window.opener.postMessage({
-            type: 'FINISH_CHECKOUT_SESSION'
-          }, '*');
-        } catch (e) {
-          console.warn('[Scanner] 親ウィンドウへのpostMessage送信失敗:', e);
-        }
-      }
+      postMessageToParent({
+        type: 'FINISH_CHECKOUT_SESSION'
+      });
 
       setTimeout(() => {
         window.close();
@@ -899,17 +925,11 @@
     });
 
     document.getElementById('btn-cancel').addEventListener('click', () => {
-      if (window.opener && !window.opener.closed) {
-        try {
-          window.opener.postMessage({
-            type: 'CANCEL_SCANNER',
-            mode: scanMode,
-            target: currentTargetInputId
-          }, '*');
-        } catch (e) {
-          console.warn('[Scanner] 親ウィンドウへのpostMessage送信失敗:', e);
-        }
-      }
+      postMessageToParent({
+        type: 'CANCEL_SCANNER',
+        mode: scanMode,
+        target: currentTargetInputId
+      });
       window.close();
     });
 
