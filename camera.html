@@ -865,11 +865,19 @@
       }, 500);
     });
 
-    // 結果コピーボタン（単一責任リスナー）
+    // 結果コピーボタン（単一責任リスナー：非ブロッキング状態通知）
     btnCopy?.addEventListener('click', () => {
       if (!lastScannedCode) return;
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        setStatus('error', t('errGeneric'));
+        return;
+      }
       navigator.clipboard.writeText(lastScannedCode).then(() => {
-        alert(t('copied') + lastScannedCode);
+        playBeep(1760, 0.08);
+        setStatus('success', t('copied') + lastScannedCode);
+      }).catch((err) => {
+        console.warn('[Scanner] クリップボードコピー失敗:', err);
+        setStatus('error', t('errGeneric'));
       });
     });
 
