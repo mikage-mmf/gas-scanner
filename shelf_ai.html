@@ -457,6 +457,28 @@
     CANCELLED: 'CANCELLED'
   });
 
+  /**
+   * 親ウィンドウ（GAS Webアプリ / ローカル開発環境）の信頼オリジン検証 (SSOT)
+   * 許可パターン外のオリジンや未指定時は null を返し、postMessage の送受信を一切行わない（Fail-Closed）
+   * @param {string|null} rawOrigin
+   * @returns {string|null}
+   */
+  function resolveTrustedParentOrigin(rawOrigin) {
+    if (!rawOrigin || typeof rawOrigin !== 'string') return null;
+    const trimmed = rawOrigin.trim();
+    let parsed;
+    try {
+      parsed = new URL(trimmed);
+    } catch (e) {
+      return null;
+    }
+    if (parsed.origin !== trimmed) return null;
+    if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(parsed.origin)) return parsed.origin;
+    if (/^https:\/\/script\.google\.com$/i.test(parsed.origin)) return parsed.origin;
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.origin)) return parsed.origin;
+    return null;
+  }
+
   // グローバル公開 (SSOT: Single Source of Truth)
   window.escapeHtml = escapeHtml;
   window.cleanBookBarcode = cleanBookBarcode;
@@ -468,6 +490,7 @@
   window.generateBarcodeSvgElement = generateBarcodeSvgElement;
   window.isTouchDevice = isTouchDevice;
   window.safeFocus = safeFocus;
+  window.resolveTrustedParentOrigin = resolveTrustedParentOrigin;
 
   // ステータス定数マスタ グローバル公開 (SSOT)
   window.BOOK_STATUS = BOOK_STATUS;
@@ -496,6 +519,7 @@
     generateBarcodeSvgElement: generateBarcodeSvgElement,
     isTouchDevice: isTouchDevice,
     safeFocus: safeFocus,
+    resolveTrustedParentOrigin: resolveTrustedParentOrigin,
     sound: Sound,
     bookStatus: BOOK_STATUS,
     loanStatus: LOAN_STATUS,
@@ -10959,26 +10983,7 @@ function getLocationName(loc) {
     let syncedModelsList = null;
     let isSavingInventory = false;
 
-    /**
-     * 親ウィンドウ（GAS Webアプリ / ローカル開発環境）の信頼オリジン検証 (SSOT: camera.html と同一基準)
-     * 許可パターン外のオリジンや未指定時は null を返し、postMessage ブリッジを一切利用しない（Fail-Closed）
-     */
-    function resolveTrustedParentOrigin(rawOrigin) {
-      if (!rawOrigin || typeof rawOrigin !== 'string') return null;
-      const trimmed = rawOrigin.trim();
-      let parsed;
-      try {
-        parsed = new URL(trimmed);
-      } catch (e) {
-        return null;
-      }
-      if (parsed.origin !== trimmed) return null;
-      if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(parsed.origin)) return parsed.origin;
-      if (/^https:\/\/script\.google\.com$/i.test(parsed.origin)) return parsed.origin;
-      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.origin)) return parsed.origin;
-      return null;
-    }
-
+    // 親ウィンドウ信頼オリジン検証は js_utils.html の SSOT (resolveTrustedParentOrigin) を使用
     const trustedParentOrigin = (() => {
       try {
         const sp = new URLSearchParams(window.location.search);
@@ -11065,7 +11070,7 @@ function getLocationName(loc) {
           const requestId = `shelf_req_${Date.now()}_${++bridgeRequestSeq}`;
           const timer = setTimeout(() => {
             pendingBridgeRequests.delete(requestId);
-            reject(new Error('Bridge request timed out'));
+            reject(new Error('ERR_GENERIC'));
           }, timeoutMs);
 
           pendingBridgeRequests.set(requestId, { resolve, reject, timer });
@@ -11086,11 +11091,11 @@ function getLocationName(loc) {
 
       // 3. スタンドアロン直接起動時の fetch フォールバック (AbortController タイムアウト付き)
       if (!allowStandaloneFetch) {
-        return Promise.reject(new Error('SESSION_REQUIRED'));
+        return Promise.reject(new Error('ERR_AUTH_FORBIDDEN'));
       }
       const endpoint = getGasCanonicalExecUrl();
       if (!endpoint) {
-        return Promise.reject(new Error('ENDPOINT_MISSING'));
+        return Promise.reject(new Error('ERR_GENERIC'));
       }
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = setTimeout(() => {
@@ -12402,7 +12407,7 @@ function getLocationName(loc) {
         })
         .catch((err) => {
           resetSyncButton();
-          showShelfToast(t('shelf.syncError', { error: err.message }), 'danger');
+          showShelfToast(t('shelf.syncError', { error: resolveErrorMessage(err) }), 'danger');
         });
     }
 
@@ -12583,7 +12588,7 @@ function getLocationName(loc) {
           console.error('[Shelf AI] Analyze error:', err);
           hideLoading();
           // エラーを握りつぶして偽のモック結果を表示しない (規約第2章 2.6)
-          showShelfToast(t('shelf.networkError', { error: (err && err.message) || t('shelf.analyzeFailed') }), 'danger');
+          showShelfToast(t('shelf.networkError', { error: resolveErrorMessage(err, 'shelf.analyzeFailed') }), 'danger');
         });
     }
 
@@ -12935,7 +12940,7 @@ function getLocationName(loc) {
           hideLoading();
           isSavingInventory = false;
           if (confirmBtn) confirmBtn.disabled = false;
-          showShelfToast(t('shelf.saveError', { error: err.message }), 'danger');
+          showShelfToast(t('shelf.saveError', { error: resolveErrorMessage(err) }), 'danger');
         });
     }
 
