@@ -2209,11 +2209,13 @@ function getLocationName(loc) {
       return t(rawMsg, params);
     }
 
-    // ERR_で始まるエラーコードの場合
+    // ERR_で始まるエラーコードの場合（未登録コードが来ても生識別子をUIへ露出させず警告＋フォールバック）
     if (rawMsg.startsWith('ERR_')) {
       const errKey = 'error.' + rawMsg;
       const val = t(errKey, params);
       if (val && val !== errKey) return val;
+      console.warn('[i18n] Unregistered error code:', rawMsg);
+      return t(fallbackKey || 'error.generic');
     }
 
     // 1. 未登録の利用者ID
@@ -3042,6 +3044,14 @@ function getLocationName(loc) {
       "gen9": "9 文学"
     },
     "error": {
+      "ERR_GENERIC": "処理中にエラーが発生しました。時間をおいて再度お試しください。",
+      "ERR_AUTH_FAILED": "アカウント認証の確認に失敗しました。再読み込みしてやり直してください。",
+      "ERR_PIN_EXCEPTION": "PINコードの検証中にエラーが発生しました。",
+      "ERR_UPDATE_FAILED": "蔵書情報の更新に失敗しました。",
+      "ERR_SHELF_MOVE_FAILED": "配架場所の変更に失敗しました。",
+      "ERR_USER_NOT_SPECIFIED": "利用者が指定されていません。利用者カードをスキャンしてください。",
+      "ERR_BOOK_NOT_SPECIFIED": "本が指定されていません。本のバーコードをスキャンしてください。",
+      "ERR_BOOK_ID_REQUIRED": "蔵書IDを入力またはスキャンしてください。",
       "ERR_IMAGE_REQUIRED": "解析する本棚の画像データが必要です。",
       "ERR_IMAGE_TOO_LARGE": "画像サイズが大きすぎます（上限約6MB）。画質を下げて再撮影してください。",
       "ERR_SHELF_AI_FAILED": "背表紙AIの解析処理に失敗しました。しばらくしてから再試行してください。",
@@ -4211,6 +4221,14 @@ function getLocationName(loc) {
       "gen9": "9 Literature"
     },
     "error": {
+      "ERR_GENERIC": "An error occurred while processing your request. Please try again.",
+      "ERR_AUTH_FAILED": "Account authentication check failed. Please reload and try again.",
+      "ERR_PIN_EXCEPTION": "An error occurred while verifying the PIN code.",
+      "ERR_UPDATE_FAILED": "Failed to update book information.",
+      "ERR_SHELF_MOVE_FAILED": "Failed to update shelf location.",
+      "ERR_USER_NOT_SPECIFIED": "No patron specified. Please scan a patron card.",
+      "ERR_BOOK_NOT_SPECIFIED": "No book specified. Please scan a book barcode.",
+      "ERR_BOOK_ID_REQUIRED": "Please enter or scan a Book ID.",
       "ERR_IMAGE_REQUIRED": "Shelf image data is required for analysis.",
       "ERR_IMAGE_TOO_LARGE": "Image size is too large (max ~6MB). Please retake at a lower resolution.",
       "ERR_SHELF_AI_FAILED": "Shelf Spine AI analysis failed. Please try again later.",
@@ -5380,6 +5398,14 @@ function getLocationName(loc) {
       "gen9": "9 文学"
     },
     "error": {
+      "ERR_GENERIC": "处理过程中发生错误，请稍后再试。",
+      "ERR_AUTH_FAILED": "账号身份验证失败，请刷新页面后重试。",
+      "ERR_PIN_EXCEPTION": "验证PIN码时发生错误。",
+      "ERR_UPDATE_FAILED": "更新图书信息失败。",
+      "ERR_SHELF_MOVE_FAILED": "变更架位失败。",
+      "ERR_USER_NOT_SPECIFIED": "未指定读者，请扫描借阅证。",
+      "ERR_BOOK_NOT_SPECIFIED": "未指定图书，请扫描图书条形码。",
+      "ERR_BOOK_ID_REQUIRED": "请输入或扫描图书编号。",
       "ERR_IMAGE_REQUIRED": "需要书架图片数据才能进行分析。",
       "ERR_IMAGE_TOO_LARGE": "图片过大（上限约6MB），请降低分辨率后重新拍摄。",
       "ERR_SHELF_AI_FAILED": "书脊AI识别分析失败，请稍后重试。",
@@ -6549,6 +6575,14 @@ function getLocationName(loc) {
       "gen9": "9 문학"
     },
     "error": {
+      "ERR_GENERIC": "처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.",
+      "ERR_AUTH_FAILED": "계정 인증 확인에 실패했습니다. 새로고침 후 다시 시도해 주세요.",
+      "ERR_PIN_EXCEPTION": "PIN 코드 확인 중 오류가 발생했습니다.",
+      "ERR_UPDATE_FAILED": "도서 정보 수정에 실패했습니다.",
+      "ERR_SHELF_MOVE_FAILED": "서가 위치 변경에 실패했습니다.",
+      "ERR_USER_NOT_SPECIFIED": "이용자가 지정되지 않았습니다. 이용자 카드를 스캔해 주세요.",
+      "ERR_BOOK_NOT_SPECIFIED": "도서가 지정되지 않았습니다. 도서 바코드를 스캔해 주세요.",
+      "ERR_BOOK_ID_REQUIRED": "도서 ID를 입력하거나 스캔해 주세요.",
       "ERR_IMAGE_REQUIRED": "분석할 서가 이미지 데이터가 필요합니다.",
       "ERR_IMAGE_TOO_LARGE": "이미지 크기가 너무 큽니다(최대 약 6MB). 해상도를 낮추어 다시 촬영해 주세요.",
       "ERR_SHELF_AI_FAILED": "등표지 AI 분석에 실패했습니다. 잠시 후 다시 시도해 주세요.",
@@ -7718,6 +7752,14 @@ function getLocationName(loc) {
       "gen9": "9 Literatura"
     },
     "error": {
+      "ERR_GENERIC": "Ocorreu um erro ao processar a solicitação. Tente novamente.",
+      "ERR_AUTH_FAILED": "Falha na verificação de autenticação da conta. Recarregue e tente novamente.",
+      "ERR_PIN_EXCEPTION": "Ocorreu um erro ao verificar o código PIN.",
+      "ERR_UPDATE_FAILED": "Falha ao atualizar as informações do livro.",
+      "ERR_SHELF_MOVE_FAILED": "Falha ao alterar a localização na estante.",
+      "ERR_USER_NOT_SPECIFIED": "Nenhum usuário especificado. Escaneie o cartão de usuário.",
+      "ERR_BOOK_NOT_SPECIFIED": "Nenhum livro especificado. Escaneie o código de barras do livro.",
+      "ERR_BOOK_ID_REQUIRED": "Digite ou escaneie o ID do livro.",
       "ERR_IMAGE_REQUIRED": "É necessário enviar uma imagem da estante para análise.",
       "ERR_IMAGE_TOO_LARGE": "A imagem é muito grande (máx. ~6MB). Tire a foto com resolução menor.",
       "ERR_SHELF_AI_FAILED": "Falha na análise de lombadas por IA. Tente novamente mais tarde.",
@@ -8887,6 +8929,14 @@ function getLocationName(loc) {
       "gen9": "9 Văn học"
     },
     "error": {
+      "ERR_GENERIC": "Đã xảy ra lỗi khi xử lý yêu cầu. Vui lòng thử lại sau.",
+      "ERR_AUTH_FAILED": "Xác thực tài khoản thất bại. Vui lòng tải lại trang và thử lại.",
+      "ERR_PIN_EXCEPTION": "Đã xảy ra lỗi khi xác minh mã PIN.",
+      "ERR_UPDATE_FAILED": "Cập nhật thông tin sách thất bại.",
+      "ERR_SHELF_MOVE_FAILED": "Thay đổi vị trí kệ sách thất bại.",
+      "ERR_USER_NOT_SPECIFIED": "Chưa chỉ định bạn đọc. Vui lòng quét thẻ bạn đọc.",
+      "ERR_BOOK_NOT_SPECIFIED": "Chưa chỉ định sách. Vui lòng quét mã vạch sách.",
+      "ERR_BOOK_ID_REQUIRED": "Vui lòng nhập hoặc quét mã sách.",
       "ERR_IMAGE_REQUIRED": "Cần có dữ liệu hình ảnh kệ sách để phân tích.",
       "ERR_IMAGE_TOO_LARGE": "Kích thước ảnh quá lớn (tối đa ~6MB). Vui lòng chụp lại với độ phân giải thấp hơn.",
       "ERR_SHELF_AI_FAILED": "Phân tích gáy sách bằng AI thất bại. Vui lòng thử lại sau.",
@@ -10056,6 +10106,14 @@ function getLocationName(loc) {
       "gen9": "9 Panitikan"
     },
     "error": {
+      "ERR_GENERIC": "May naganap na error habang pinoproseso ang kahilingan. Pakisubukan muli.",
+      "ERR_AUTH_FAILED": "Nabigo ang pag-verify ng account. Pakireload ang pahina at subukan muli.",
+      "ERR_PIN_EXCEPTION": "May naganap na error habang bini-verify ang PIN code.",
+      "ERR_UPDATE_FAILED": "Nabigong i-update ang impormasyon ng aklat.",
+      "ERR_SHELF_MOVE_FAILED": "Nabigong palitan ang lokasyon sa istante.",
+      "ERR_USER_NOT_SPECIFIED": "Walang napiling patron. Paki-scan ang patron card.",
+      "ERR_BOOK_NOT_SPECIFIED": "Walang napiling aklat. Paki-scan ang barcode ng aklat.",
+      "ERR_BOOK_ID_REQUIRED": "Pakilagay o i-scan ang Book ID.",
       "ERR_IMAGE_REQUIRED": "Kailangan ng larawan ng istante para sa pagsusuri.",
       "ERR_IMAGE_TOO_LARGE": "Masyadong malaki ang larawan (max ~6MB). Kumuha muli sa mas mababang resolusyon.",
       "ERR_SHELF_AI_FAILED": "Nabigo ang pagsusuri ng Shelf Spine AI. Pakisubukan muli mamaya.",
