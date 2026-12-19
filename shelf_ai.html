@@ -10957,6 +10957,158 @@ function getLocationName(loc) {
     let selectedSpineIndex = null;
     let searchDebounceTimer = null;
     let syncedModelsList = null;
+    let isSavingInventory = false;
+
+    /**
+     * 親ウィンドウ（GAS Webアプリ / ローカル開発環境）の信頼オリジン検証 (SSOT: camera.html と同一基準)
+     * 許可パターン外のオリジンや未指定時は null を返し、postMessage ブリッジを一切利用しない（Fail-Closed）
+     */
+    function resolveTrustedParentOrigin(rawOrigin) {
+      if (!rawOrigin || typeof rawOrigin !== 'string') return null;
+      const trimmed = rawOrigin.trim();
+      let parsed;
+      try {
+        parsed = new URL(trimmed);
+      } catch (e) {
+        return null;
+      }
+      if (parsed.origin !== trimmed) return null;
+      if (/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i.test(parsed.origin)) return parsed.origin;
+      if (/^https:\/\/script\.google\.com$/i.test(parsed.origin)) return parsed.origin;
+      if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.origin)) return parsed.origin;
+      return null;
+    }
+
+    const trustedParentOrigin = (() => {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        return resolveTrustedParentOrigin(sp.get('parentOrigin'));
+      } catch (e) {
+        return null;
+      }
+    })();
+
+    const pendingBridgeRequests = new Map();
+    let bridgeRequestSeq = 0;
+
+    function isDirectGasEnv() {
+      return typeof google !== 'undefined' && Boolean(google.script && google.script.run && typeof google.script.run.apiDispatcher === 'function');
+    }
+
+    function hasParentBridge() {
+      return Boolean(trustedParentOrigin && window.opener && !window.opener.closed);
+    }
+
+    /**
+     * Google認証セッション付きバックエンド通信が可能かどうか
+     * （GAS直実行、または親GASウィンドウとのセキュア postMessage ブリッジ確立時）
+     */
+    function hasGasSession() {
+      return isDirectGasEnv() || hasParentBridge();
+    }
+
+    // 親GASウィンドウからのブリッジレスポンス受信リスナー（初期化時に1回のみ登録）
+    window.addEventListener('message', (event) => {
+      if (!event || !event.data) return;
+      if (!trustedParentOrigin || event.origin !== trustedParentOrigin || event.source !== window.opener) {
+        return;
+      }
+      if (event.data.type !== 'SHELF_AI_API_RESPONSE') return;
+
+      const { requestId, ok, response, error } = event.data;
+      const pending = pendingBridgeRequests.get(requestId);
+      if (!pending) return;
+
+      clearTimeout(pending.timer);
+      pendingBridgeRequests.delete(requestId);
+      if (ok) {
+        pending.resolve(response);
+      } else {
+        pending.reject(new Error(error || 'ERR_GENERIC'));
+      }
+    });
+
+    /**
+     * 背表紙AI 統一バックエンド通信クライアント (SSOT)
+     * 1. GAS直実行 (google.script.run)
+     * 2. 親GASウィンドウ postMessage ブリッジ (学校本番 DOMAIN 環境の正規ルート)
+     * 3. スタンドアロン fetch POST (直接URL起動時の後方互換フォールバック)
+     * @param {string} action APIアクション名
+     * @param {Array} [args=[]] 引数配列
+     * @param {{ timeoutMs?: number, allowStandaloneFetch?: boolean }} [opts]
+     * @returns {Promise<Object>}
+     */
+    function callGasApi(action, args = [], opts = {}) {
+      const timeoutMs = opts.timeoutMs || 40000;
+      const allowStandaloneFetch = opts.allowStandaloneFetch !== false;
+
+      // 1. GAS Webアプリ直実行
+      if (isDirectGasEnv()) {
+        return new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('ERR_GENERIC')), timeoutMs);
+          google.script.run
+            .withSuccessHandler((res) => {
+              clearTimeout(timer);
+              resolve(res);
+            })
+            .withFailureHandler((err) => {
+              clearTimeout(timer);
+              reject(err);
+            })
+            .apiDispatcher(action, args);
+        });
+      }
+
+      // 2. 親GASウィンドウ経由のセキュア postMessage ブリッジ
+      if (hasParentBridge()) {
+        return new Promise((resolve, reject) => {
+          const requestId = `shelf_req_${Date.now()}_${++bridgeRequestSeq}`;
+          const timer = setTimeout(() => {
+            pendingBridgeRequests.delete(requestId);
+            reject(new Error('Bridge request timed out'));
+          }, timeoutMs);
+
+          pendingBridgeRequests.set(requestId, { resolve, reject, timer });
+          try {
+            window.opener.postMessage({
+              type: 'SHELF_AI_API_REQUEST',
+              requestId: requestId,
+              action: action,
+              args: args
+            }, trustedParentOrigin);
+          } catch (postErr) {
+            clearTimeout(timer);
+            pendingBridgeRequests.delete(requestId);
+            reject(postErr);
+          }
+        });
+      }
+
+      // 3. スタンドアロン直接起動時の fetch フォールバック (AbortController タイムアウト付き)
+      if (!allowStandaloneFetch) {
+        return Promise.reject(new Error('SESSION_REQUIRED'));
+      }
+      const endpoint = getGasCanonicalExecUrl();
+      if (!endpoint) {
+        return Promise.reject(new Error('ENDPOINT_MISSING'));
+      }
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = setTimeout(() => {
+        if (controller) controller.abort();
+      }, timeoutMs);
+
+      return fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: action, args: args }),
+        signal: controller ? controller.signal : undefined
+      })
+        .then(res => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .finally(() => clearTimeout(timer));
+    }
 
     /**
      * 安全な LocalStorage 読み書きヘルパー（シークレットモード・制限付きiframe耐性）
@@ -11998,29 +12150,11 @@ function getLocationName(loc) {
      * 蔵書検索APIの共通呼び出し
      */
     function callSearchBooksApi(query) {
-      return new Promise((resolve, reject) => {
-        if (typeof google !== 'undefined' && google.script && google.script.run) {
-          google.script.run
-            .withSuccessHandler(res => resolve(res))
-            .withFailureHandler(err => reject(err))
-            .apiDispatcher('apiSearchBooks', [query, {}]);
-        } else {
-          const endpoint = getGasCanonicalExecUrl();
-          if (!endpoint) {
-            console.warn('[Shelf AI] API endpoint not configured, falling back to empty search result');
-            resolve({ status: 'success', data: [] });
-            return;
-          }
-          fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ action: 'apiSearchBooks', args: [query, {}] })
-          })
-          .then(res => res.json())
-          .then(res => resolve(res))
-          .catch(err => reject(err));
-        }
-      });
+      if (!hasGasSession() && !getGasCanonicalExecUrl()) {
+        console.warn('[Shelf AI] API endpoint not configured, falling back to empty search result');
+        return Promise.resolve({ status: 'success', data: [] });
+      }
+      return callGasApi('apiSearchBooks', [query, {}], { timeoutMs: 25000 });
     }
 
     /**
@@ -12242,10 +12376,14 @@ function getLocationName(loc) {
      */
     function syncActiveModelsFromGoogle() {
       const apiKey = (apiKeyInput.value || '').trim();
-      const isGasEnv = typeof google !== 'undefined' && google.script && google.script.run;
-      // 外部スタンドアロン環境ではサーバー側キーを利用できないためクライアントAPIキー必須
-      if (!isGasEnv && !apiKey) {
+      const hasSession = hasGasSession();
+      // 外部スタンドアロン直アクセス環境ではサーバー側キーを利用できないためクライアントAPIキー必須
+      if (!hasSession && !apiKey) {
         showShelfToast(t('shelf.apiKeyRequiredForSync'), 'warning');
+        return;
+      }
+      if (!hasSession && !getGasCanonicalExecUrl()) {
+        showShelfToast(t('shelf.endpointMissing'), 'warning');
         return;
       }
 
@@ -12257,42 +12395,15 @@ function getLocationName(loc) {
       syncModelsBtn.disabled = true;
       syncModelsBtn.innerHTML = `⏳ <span>${escapeHtml(t('loading.default'))}</span>`;
 
-      if (isGasEnv) {
-        google.script.run
-          .withSuccessHandler((res) => {
-            resetSyncButton();
-            applySyncedModelsResponse(res);
-          })
-          .withFailureHandler((err) => {
-            resetSyncButton();
-            showShelfToast(t('shelf.syncError', { error: err.message }), 'danger');
-          })
-          .apiDispatcher('apiGetActiveGeminiModels', [apiKey]);
-      } else {
-        const endpoint = getGasCanonicalExecUrl();
-        if (!endpoint) {
+      callGasApi('apiGetActiveGeminiModels', [apiKey], { timeoutMs: 25000 })
+        .then((res) => {
           resetSyncButton();
-          showShelfToast(t('shelf.endpointMissing'), 'warning');
-          return;
-        }
-        fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({ action: 'apiGetActiveGeminiModels', args: [apiKey] })
+          applySyncedModelsResponse(res);
         })
-          .then(res => {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-          })
-          .then(res => {
-            resetSyncButton();
-            applySyncedModelsResponse(res);
-          })
-          .catch(err => {
-            resetSyncButton();
-            showShelfToast(t('shelf.syncError', { error: err.message }), 'danger');
-          });
-      }
+        .catch((err) => {
+          resetSyncButton();
+          showShelfToast(t('shelf.syncError', { error: err.message }), 'danger');
+        });
     }
 
     /**
@@ -12303,25 +12414,25 @@ function getLocationName(loc) {
       logsModal.hidden = false;
       logsTableBody.innerHTML = `<tr><td colspan="6" class="shelf-table-empty">${escapeHtml(t('shelf.loadingLogs'))}</td></tr>`;
 
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run
-          .withSuccessHandler((res) => {
-            if (res && res.status === 'success') {
-              renderLogsTable(res.data);
-            } else {
-              const errLogsMsg = resolveErrorMessage(res);
-              logsTableBody.innerHTML = `<tr><td colspan="6" class="shelf-table-error">${escapeHtml(errLogsMsg)}</td></tr>`;
-            }
-          })
-          .withFailureHandler((err) => {
-            const netLogsMsg = resolveErrorMessage(err);
-            logsTableBody.innerHTML = `<tr><td colspan="6" class="shelf-table-error">${escapeHtml(netLogsMsg)}</td></tr>`;
-          })
-          .apiDispatcher('apiGetShelfInventoryLogs', [30]);
-      } else {
-        // 外部スタンドアロン環境では職員/キオスク認証セッションが存在しないため、偽のログを捏造せず明示的に案内
+      if (!hasGasSession()) {
+        // 外部スタンドアロン直アクセス環境では職員/キオスク認証セッションが存在しないため、偽のログを捏造せず明示的に案内
         logsTableBody.innerHTML = `<tr><td colspan="6" class="shelf-table-empty">${escapeHtml(t('shelf.logsRequireGasSession'))}</td></tr>`;
+        return;
       }
+
+      callGasApi('apiGetShelfInventoryLogs', [30], { timeoutMs: 25000, allowStandaloneFetch: false })
+        .then((res) => {
+          if (res && res.status === 'success') {
+            renderLogsTable(res.data);
+          } else {
+            const errLogsMsg = resolveErrorMessage(res);
+            logsTableBody.innerHTML = `<tr><td colspan="6" class="shelf-table-error">${escapeHtml(errLogsMsg)}</td></tr>`;
+          }
+        })
+        .catch((err) => {
+          const netLogsMsg = resolveErrorMessage(err);
+          logsTableBody.innerHTML = `<tr><td colspan="6" class="shelf-table-error">${escapeHtml(netLogsMsg)}</td></tr>`;
+        });
     }
 
     function renderLogsTable(logs) {
@@ -12431,62 +12542,36 @@ function getLocationName(loc) {
 
       const apiKey = readLocalStorage('shelf_gemini_api_key', '');
       const selectedModel = readLocalStorage('shelf_gemini_model', DEFAULT_GEMINI_MODEL);
-      const isGasEnv = typeof google !== 'undefined' && google.script && google.script.run;
+      const hasSession = hasGasSession();
       const options = {
         shelfId: isFind ? '' : currentShelfId,
         apiKey: apiKey,
         model: selectedModel,
-        // GAS環境ではサーバー側 GEMINI_API_KEY による解析を有効化するため useMock は false（未設定時はサーバー側で安全にシミュレーション応答）
-        useMock: !isGasEnv && !apiKey,
+        // GAS直実行または親ブリッジ接続時はサーバー側 GEMINI_API_KEY を利用するため useMock は false（未設定時はサーバー側で安全にシミュレーション応答）
+        useMock: !hasSession && !apiKey,
         mode: currentMode,
         targetBookId: isFind ? targetBook.id : null,
         targetTitle: isFind ? targetBook.title : null
       };
 
-      if (isGasEnv) {
-        google.script.run
-          .withSuccessHandler((res) => {
-            hideLoading();
-            if (res && res.status === 'success') {
-              handleAnalysisSuccess(res.data);
-            } else {
-              showShelfToast(resolveErrorMessage(res), 'danger');
-            }
-          })
-          .withFailureHandler((err) => {
-            hideLoading();
-            showShelfToast(t('shelf.networkError', { error: err.message }), 'danger');
-          })
-          .apiDispatcher('apiAnalyzeShelfSpines', [imageBase64, options]);
-      } else {
-        // スタンドアロン/外部ホスティング (GitHub Pages)
-        const endpoint = getGasCanonicalExecUrl();
-        if (!endpoint && !options.useMock) {
+      // 外部スタンドアロン直アクセスかつAPIキー未指定時は明示的にローカルシミュレーションモードで応答
+      if (!hasSession && options.useMock) {
+        setTimeout(() => {
           hideLoading();
-          showShelfToast(t('shelf.endpointMissing'), 'warning');
-          return;
-        }
+          const mockResult = generateClientMockData(currentShelfId, options);
+          handleAnalysisSuccess(mockResult);
+        }, 900);
+        return;
+      }
 
-        // APIキー未指定時は明示的にローカルシミュレーションモードで応答
-        if (options.useMock) {
-          setTimeout(() => {
-            hideLoading();
-            const mockResult = generateClientMockData(currentShelfId, options);
-            handleAnalysisSuccess(mockResult);
-          }, 900);
-          return;
-        }
+      if (!hasSession && !getGasCanonicalExecUrl()) {
+        hideLoading();
+        showShelfToast(t('shelf.endpointMissing'), 'warning');
+        return;
+      }
 
-        fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify({ action: 'apiAnalyzeShelfSpines', args: [imageBase64, options] })
-        })
-        .then(res => {
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
-        })
-        .then(res => {
+      callGasApi('apiAnalyzeShelfSpines', [imageBase64, options], { timeoutMs: 40000 })
+        .then((res) => {
           hideLoading();
           if (res && res.status === 'success') {
             handleAnalysisSuccess(res.data);
@@ -12494,13 +12579,12 @@ function getLocationName(loc) {
             showShelfToast(resolveErrorMessage(res), 'danger');
           }
         })
-        .catch(err => {
-          console.error('[Shelf AI] Fetch error:', err);
+        .catch((err) => {
+          console.error('[Shelf AI] Analyze error:', err);
           hideLoading();
           // エラーを握りつぶして偽のモック結果を表示しない (規約第2章 2.6)
-          showShelfToast(t('shelf.networkError', { error: err.message || t('shelf.analyzeFailed') }), 'danger');
+          showShelfToast(t('shelf.networkError', { error: (err && err.message) || t('shelf.analyzeFailed') }), 'danger');
         });
-      }
     }
 
     /**
@@ -12823,29 +12907,36 @@ function getLocationName(loc) {
      * 点検確定の保存
      */
     function saveInventory() {
-      if (!lastAnalysisResult) return;
+      if (!lastAnalysisResult || isSavingInventory) return;
 
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        showLoading(t('shelf.savingInventory'));
-        google.script.run
-          .withSuccessHandler((res) => {
-            hideLoading();
-            if (res && res.status === 'success') {
-              showShelfToast(t('shelf.savedSuccess', { shelf: getLocationName(currentShelfId) }), 'success');
-              confirmBtn.disabled = true;
-            } else {
-              showShelfToast(resolveErrorMessage(res), 'danger');
-            }
-          })
-          .withFailureHandler((err) => {
-            hideLoading();
-            showShelfToast(t('shelf.saveError', { error: err.message }), 'danger');
-          })
-          .apiDispatcher('apiSaveShelfInventoryLog', [currentShelfId, lastAnalysisResult]);
-      } else {
-        // 外部スタンドアロン環境では職員/キオスク認証セッションが存在しないため、doPost送信せず明示的に案内
+      if (!hasGasSession()) {
+        // 外部スタンドアロン直アクセス環境では職員/キオスク認証セッションが存在しないため、doPost送信せず明示的に案内
         showShelfToast(t('shelf.saveRequireGasSession'), 'warning');
+        return;
       }
+
+      isSavingInventory = true;
+      if (confirmBtn) confirmBtn.disabled = true;
+      showLoading(t('shelf.savingInventory'));
+
+      callGasApi('apiSaveShelfInventoryLog', [currentShelfId, lastAnalysisResult], { timeoutMs: 30000, allowStandaloneFetch: false })
+        .then((res) => {
+          hideLoading();
+          isSavingInventory = false;
+          if (res && res.status === 'success') {
+            showShelfToast(t('shelf.savedSuccess', { shelf: getLocationName(currentShelfId) }), 'success');
+            if (confirmBtn) confirmBtn.disabled = true;
+          } else {
+            if (confirmBtn) confirmBtn.disabled = false;
+            showShelfToast(resolveErrorMessage(res), 'danger');
+          }
+        })
+        .catch((err) => {
+          hideLoading();
+          isSavingInventory = false;
+          if (confirmBtn) confirmBtn.disabled = false;
+          showShelfToast(t('shelf.saveError', { error: err.message }), 'danger');
+        });
     }
 
     function clearResults() {
