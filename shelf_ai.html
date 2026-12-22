@@ -434,6 +434,54 @@ if (/^https:\/\/script\.google\.com$/i.test(parsed.origin)) return parsed.origin
 if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(parsed.origin)) return parsed.origin;
 return null;
 }
+function setPinKeypadDisabled(ui, disabled) {
+const keypad = document.querySelector(ui.keypadSelector);
+if (keypad) {
+keypad.classList.toggle('disabled', disabled);
+keypad.querySelectorAll('.keypad-btn').forEach(btn => {
+btn.disabled = disabled;
+});
+}
+}
+function showPinError(ui, message) {
+const errEl = document.getElementById(ui.errorId);
+if (errEl) {
+errEl.textContent = message;
+errEl.classList.add('is-visible');
+}
+const display = document.getElementById(ui.displayId);
+if (display) {
+display.classList.remove('pin-error-shake');
+void display.offsetWidth;
+display.classList.add('pin-error-shake');
+}
+for (let i = 0; i < 4; i++) {
+document.getElementById(`${ui.dotPrefix}${i}`)?.classList.add('error');
+}
+}
+function clearPinError(ui) {
+const errEl = document.getElementById(ui.errorId);
+if (errEl) {
+errEl.textContent = '';
+errEl.classList.remove('is-visible');
+}
+const display = document.getElementById(ui.displayId);
+if (display) {
+display.classList.remove('pin-error-shake');
+}
+for (let i = 0; i < 4; i++) {
+document.getElementById(`${ui.dotPrefix}${i}`)?.classList.remove('error');
+}
+}
+function updatePinDots(ui, filledCount, isVerifying) {
+for (let i = 0; i < 4; i++) {
+const dot = document.getElementById(`${ui.dotPrefix}${i}`);
+if (!dot) continue;
+dot.classList.toggle('filled', i < filledCount);
+dot.classList.remove('error');
+dot.classList.toggle('verifying', Boolean(isVerifying));
+}
+}
 window.escapeHtml = escapeHtml;
 window.cleanBookBarcode = cleanBookBarcode;
 window.cleanUserBarcode = cleanUserBarcode;
@@ -473,6 +521,10 @@ buildCsvContent: buildCsvContent,
 parseCsv: parseCsv,
 downloadCsv: downloadCsv,
 formatLocalDateIso: formatLocalDateIso,
+setPinKeypadDisabled: setPinKeypadDisabled,
+showPinError: showPinError,
+clearPinError: clearPinError,
+updatePinDots: updatePinDots,
 sound: Sound,
 bookStatus: BOOK_STATUS,
 loanStatus: LOAN_STATUS,
