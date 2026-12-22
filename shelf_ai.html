@@ -223,6 +223,15 @@ if (typeof element.focus === 'function') {
 element.focus();
 }
 }
+function bindEnterAction(element, onSubmit) {
+if (!element || typeof onSubmit !== 'function') return;
+element.addEventListener('keydown', (e) => {
+if (e.key !== 'Enter' || e.isComposing) return;
+e.preventDefault();
+e.stopPropagation();
+onSubmit(e);
+});
+}
 let audioCtx = null;
 let isSoundEnabled = (function() {
 try {
@@ -515,6 +524,7 @@ generateCode39Svg: generateCode39Svg,
 generateBarcodeSvgElement: generateBarcodeSvgElement,
 isTouchDevice: isTouchDevice,
 safeFocus: safeFocus,
+bindEnterAction: bindEnterAction,
 resolveTrustedParentOrigin: resolveTrustedParentOrigin,
 escapeCsvCell: escapeCsvCell,
 buildCsvContent: buildCsvContent,
@@ -2017,13 +2027,10 @@ clearTimeout(searchDebounceTimer);
 const q = (e.target.value || '').trim();
 searchDebounceTimer = setTimeout(() => searchBooksForPicker(q), 300);
 });
-pickerSearchInput.addEventListener('keydown', (e) => {
-if (e.key === 'Enter') {
-e.preventDefault();
+Utils.bindEnterAction(pickerSearchInput, () => {
 const val = pickerSearchInput.value.trim();
 if (val) {
 resolveIsbnAndSetTarget(val);
-}
 }
 });
 }
