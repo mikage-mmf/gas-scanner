@@ -738,20 +738,8 @@ btn.textContent = resolveLabel(genre);
 window.renderSearchGenreChips = renderSearchGenreChips;
 function getNdcIcon(ndc) {
 if (!ndc) return '📚';
-const s = normalizeNdcCode(ndc);
-if (s.startsWith('E') || s.startsWith('え')) return '🧸';
-if (s.startsWith('K') || s.startsWith('か')) return '🎭';
-if (s.startsWith('9')) return '📖';
-if (s.startsWith('4')) return '🦖';
-if (s.startsWith('5')) return '🚗';
-if (s.startsWith('7')) return '🎨';
-if (s.startsWith('8')) return '🗣️';
-if (s.startsWith('6')) return '🌱';
-if (s.startsWith('3')) return '🌏';
-if (s.startsWith('2')) return '🏯';
-if (s.startsWith('1')) return '💭';
-if (s.startsWith('0')) return '💻';
-return '📚';
+const matched = SYSTEM_SEARCH_GENRES.find(g => g.code !== 'OTHER' && matchesSearchGenre(ndc, g.code));
+return matched ? matched.icon : '📚';
 }
 window.getNdcIcon = getNdcIcon;
 function buildNdcChipsHtml(filterOptions = {}) {
