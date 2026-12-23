@@ -491,6 +491,26 @@ dot.classList.remove('error');
 dot.classList.toggle('verifying', Boolean(isVerifying));
 }
 }
+function buildBookGroupKey(book) {
+if (!book) return '';
+const cleanIsbn = String(book.isbn || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+if (cleanIsbn.length >= 10) {
+return `isbn:${cleanIsbn}`;
+}
+const normTitle = String(book.title || '').replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+const normAuthor = String(book.author || '').replace(/\u3000/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+if (normTitle) {
+return `title:${normTitle}||author:${normAuthor}`;
+}
+return `id:${String(book.book_id || '').trim()}`;
+}
+function getBookWaitingCount(book) {
+if (!book) return 0;
+const raw = (book.waiting_reservation_count !== undefined)
+? book.waiting_reservation_count
+: book.reservation_count;
+return Math.max(0, parseInt(raw, 10) || 0);
+}
 window.escapeHtml = escapeHtml;
 window.cleanBookBarcode = cleanBookBarcode;
 window.cleanUserBarcode = cleanUserBarcode;
@@ -520,6 +540,8 @@ cleanUserBarcode: cleanUserBarcode,
 formatAppDate: formatAppDate,
 cleanIsbnString: cleanIsbnString,
 convertIsbn10To13: convertIsbn10To13,
+buildBookGroupKey: buildBookGroupKey,
+getBookWaitingCount: getBookWaitingCount,
 generateCode39Svg: generateCode39Svg,
 generateBarcodeSvgElement: generateBarcodeSvgElement,
 isTouchDevice: isTouchDevice,
