@@ -73,12 +73,6 @@
       transition: all 0.2s;
     }
 
-    .badge-target.step-book {
-      color: #4ade80;
-      border-color: #16a34a;
-      background: #064e3b;
-    }
-
     /* カメラ枠ラッパー */
     .scanner-wrapper {
       flex: 1;
@@ -221,39 +215,8 @@
     }
 
     #status-area.ready   { color: #cbd5e1; }
-    #status-area.step    { color: #38bdf8; background: #082f49; border-color: #0284c7; }
     #status-area.success { color: #22c55e; background: #052e16; border-color: #22c55e; }
     #status-area.error   { color: #ef4444; background: #450a0a; border-color: #ef4444; }
-
-    /* 1冊終了ボタン（目立つアクション） */
-    #btn-finish-checkout {
-      width: 100%;
-      height: 50px;
-      border-radius: 12px;
-      border: 1px solid #34d399;
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      color: #ffffff;
-      font-size: 1.05rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
-      transition: all 0.15s;
-      animation: pulseButton 2.2s infinite ease-in-out;
-    }
-
-    #btn-finish-checkout:active {
-      transform: scale(0.98);
-      background: #047857;
-    }
-
-    @keyframes pulseButton {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.02); }
-    }
 
     .btn-group {
       display: flex;
@@ -373,11 +336,6 @@
   <!-- 操作部 -->
   <div class="control-panel">
     <div id="status-area" class="ready">カメラを起動しています...</div>
-    
-    <!-- 1冊で終了ボタン（セッション連動スキャン時に出現） -->
-    <button id="btn-finish-checkout" type="button" hidden>
-      <span>🟢</span> <span id="btn-finish-checkout-text">この1冊で貸出を終了する</span>
-    </button>
 
     <div id="manual-result-card" hidden>
       <div id="lbl-scan-result" class="manual-result-lbl">読み取り結果:</div>
@@ -386,8 +344,8 @@
     </div>
 
     <div class="btn-group">
-      <button id="btn-switch-cam" class="btn"><span id="btn-switch-cam-text">🔄 カメラ切替</span></button>
-      <button id="btn-cancel" class="btn btn-close"><span id="btn-cancel-text">✖ 閉じる</span></button>
+      <button type="button" id="btn-switch-cam" class="btn"><span id="btn-switch-cam-text">🔄 カメラ切替</span></button>
+      <button type="button" id="btn-cancel" class="btn btn-close"><span id="btn-cancel-text">✖ 閉じる</span></button>
     </div>
   </div>
 
@@ -401,7 +359,6 @@
         success: '読取成功: {code}',
         btnSwitchCam: '🔄 カメラ切替',
         btnClose: '✖ 閉じる',
-        btnFinishSingle: 'この1冊で貸出を終了する',
         btnReturn: '↩️ タブを閉じて戻る',
         btnCopy: '📋 クリップボードにコピー',
         copied: 'コピーしました: ',
@@ -409,10 +366,6 @@
         errLib: 'カメラライブラリの読込に失敗しました',
         errStart: 'カメラの起動に失敗しました。カメラ権限を確認してください。',
         errWrongCode192: '⚠️ 下段の書籍コード(192)です。上の段のバーコード(978...)をかざしてください',
-        stepRemaining: '✅ 利用者確認済（あと{count}冊）：本のシールをかざしてください',
-        stepOneDone: '✅ 1冊目を登録しました（あと1冊可能）：2冊目をかざすか、下のボタンで終了できます',
-        checkoutDone: '✅ 貸出を完了しました！',
-        badgeRemaining: '本のシール (あと{count}冊)',
         defaultLabel: 'バーコード',
         errGeneric: 'エラーが発生しました'
       },
@@ -423,7 +376,6 @@
         success: 'Scan Successful: {code}',
         btnSwitchCam: '🔄 Switch Camera',
         btnClose: '✖ Close',
-        btnFinishSingle: 'Finish with this book',
         btnReturn: '↩️ Close tab & return',
         btnCopy: '📋 Copy to Clipboard',
         copied: 'Copied: ',
@@ -431,10 +383,6 @@
         errLib: 'Failed to load camera library',
         errStart: 'Failed to start camera. Please check camera permissions.',
         errWrongCode192: '⚠️ Lower barcode (192). Please scan the upper barcode (978...)',
-        stepRemaining: '✅ Patron verified ({count} book(s) left): Scan book sticker',
-        stepOneDone: '✅ 1st book registered (1 more allowed): Scan 2nd or finish below',
-        checkoutDone: '✅ Checkout completed!',
-        badgeRemaining: 'Book Sticker ({count} left)',
         defaultLabel: 'Barcode',
         errGeneric: 'An error occurred'
       },
@@ -445,7 +393,6 @@
         success: '扫描成功: {code}',
         btnSwitchCam: '🔄 切换摄像头',
         btnClose: '✖ 关闭',
-        btnFinishSingle: '仅借此1本并结束',
         btnReturn: '↩️ 关闭标签页并返回',
         btnCopy: '📋 复制到剪贴板',
         copied: '已复制: ',
@@ -453,10 +400,6 @@
         errLib: '摄像头组件加载失败',
         errStart: '摄像头启动失败，请检查摄像头权限。',
         errWrongCode192: '⚠️ 这是下方的分类码(192)，请对准上方的条形码(978...)',
-        stepRemaining: '✅ 读者已验证（还可借{count}本）：请扫描图书标签',
-        stepOneDone: '✅ 第1本已登记（还可借1本）：可扫描第2本或点击下方结束',
-        checkoutDone: '✅ 借书手续已完成！',
-        badgeRemaining: '图书标签 (剩余{count}本)',
         defaultLabel: '条形码',
         errGeneric: '发生错误'
       },
@@ -467,7 +410,6 @@
         success: '스캔 성공: {code}',
         btnSwitchCam: '🔄 카메라 전환',
         btnClose: '✖ 닫기',
-        btnFinishSingle: '1권만 대출하고 완료',
         btnReturn: '↩️ 탭 닫고 돌아가기',
         btnCopy: '📋 클립보드에 복사',
         copied: '복사되었습니다: ',
@@ -475,10 +417,6 @@
         errLib: '카메라 라이브러리를 로드하지 못했습니다',
         errStart: '카메라를 시작하지 못했습니다. 카메라 권한을 확인해 주세요.',
         errWrongCode192: '⚠️ 하단 분류코드(192)입니다. 상단 바코드(978...)를 스캔해 주세요',
-        stepRemaining: '✅ 이용자 확인 완료 (남은 대출: {count}권): 도서 라벨을 스캔해 주세요',
-        stepOneDone: '✅ 1권 등록 완료 (1권 더 가능): 2번째 도서를 스캔하거나 아래 버튼을 누르세요',
-        checkoutDone: '✅ 대출이 완료되었습니다!',
-        badgeRemaining: '도서 라벨 (남은 수량: {count}권)',
         defaultLabel: '바코드',
         errGeneric: '오류가 발생했습니다'
       },
@@ -489,7 +427,6 @@
         success: 'Leitura com sucesso: {code}',
         btnSwitchCam: '🔄 Alternar Câmera',
         btnClose: '✖ Fechar',
-        btnFinishSingle: 'Finalizar com este livro',
         btnReturn: '↩️ Fechar aba e voltar',
         btnCopy: '📋 Copiar para Área de Transferência',
         copied: 'Copiado: ',
@@ -497,10 +434,6 @@
         errLib: 'Falha ao carregar biblioteca da câmera',
         errStart: 'Falha ao iniciar a câmera. Verifique as permissões.',
         errWrongCode192: '⚠️ Código inferior (192). Aponte para o código superior (978...)',
-        stepRemaining: '✅ Usuário verificado ({count} livro(s) restante(s)): Escaneie a etiqueta',
-        stepOneDone: '✅ 1º livro registrado (mais 1 permitido): Escaneie o 2º ou finalize abaixo',
-        checkoutDone: '✅ Empréstimo concluído!',
-        badgeRemaining: 'Etiqueta do Livro ({count} restante(s))',
         defaultLabel: 'Código de barras',
         errGeneric: 'Ocorreu um erro'
       },
@@ -511,7 +444,6 @@
         success: 'Quét thành công: {code}',
         btnSwitchCam: '🔄 Đổi Camera',
         btnClose: '✖ Đóng',
-        btnFinishSingle: 'Hoàn tất với cuốn sách này',
         btnReturn: '↩️ Đóng tab và quay lại',
         btnCopy: '📋 Sao chép vào bộ nhớ tạm',
         copied: 'Đã sao chép: ',
@@ -519,10 +451,6 @@
         errLib: 'Không thể tải thư viện camera',
         errStart: 'Không thể khởi động camera. Vui lòng kiểm tra quyền truy cập.',
         errWrongCode192: '⚠️ Mã phân loại dưới (192). Vui lòng quét mã vạch trên (978...)',
-        stepRemaining: '✅ Đã xác nhận bạn đọc (còn {count} cuốn): Quét nhãn sách',
-        stepOneDone: '✅ Đã đăng ký cuốn thứ 1 (còn được mượn 1 cuốn): Quét cuốn 2 hoặc hoàn tất bên dưới',
-        checkoutDone: '✅ Đã hoàn tất mượn sách!',
-        badgeRemaining: 'Nhãn sách (còn {count} cuốn)',
         defaultLabel: 'Mã vạch',
         errGeneric: 'Đã xảy ra lỗi'
       },
@@ -533,7 +461,6 @@
         success: 'Matagumpay na na-scan: {code}',
         btnSwitchCam: '🔄 Palitan ang Camera',
         btnClose: '✖ Isara',
-        btnFinishSingle: 'Tapusin sa aklat na ito',
         btnReturn: '↩️ Isara ang tab at bumalik',
         btnCopy: '📋 Kopyahin sa Clipboard',
         copied: 'Kinopya: ',
@@ -541,10 +468,6 @@
         errLib: 'Bigo sa pag-load ng camera library',
         errStart: 'Hindi masimulan ang camera. Pakisuri ang mga pahintulot ng camera.',
         errWrongCode192: '⚠️ Pang-ibabang barcode (192). Itapat sa itaas na barcode (978...)',
-        stepRemaining: '✅ Kumpirmado ang patron ({count} aklat pa): I-scan ang sticker ng aklat',
-        stepOneDone: '✅ Rehistrado na ang ika-1 aklat (pwede pa ang 1): I-scan ang ika-2 o tapusin sa ibaba',
-        checkoutDone: '✅ Tapos na ang paghiram!',
-        badgeRemaining: 'Sticker ng Aklat ({count} natitira)',
         defaultLabel: 'Barcode',
         errGeneric: 'May naganap na error'
       }
@@ -624,9 +547,6 @@
     const returnHostText = document.getElementById('btn-return-host-text');
     if (returnHostText) returnHostText.textContent = t('btnReturn');
 
-    const finishCheckoutText = document.getElementById('btn-finish-checkout-text');
-    if (finishCheckoutText) finishCheckoutText.textContent = t('btnFinishSingle');
-
     const copyText = document.getElementById('btn-copy-text');
     if (copyText) copyText.textContent = t('btnCopy');
 
@@ -640,7 +560,6 @@
     const scannerBox = document.getElementById('scanner-box');
     const successOverlay = document.getElementById('success-overlay');
     const successCodeDisplay = document.getElementById('success-code-display');
-    const btnFinishCheckout = document.getElementById('btn-finish-checkout');
     const manualResultCard = document.getElementById('manual-result-card');
     const manualCodeEl = document.getElementById('manual-code');
     const btnReturnHost = document.getElementById('btn-return-host');
@@ -648,15 +567,7 @@
 
     let lastScannedCode = '';
 
-    function updateBadge(label, isStepBook = false) {
-      badgeEl.textContent = label;
-      if (isStepBook) {
-        badgeEl.classList.add('step-book');
-      } else {
-        badgeEl.classList.remove('step-book');
-      }
-    }
-    updateBadge(currentTargetLabel);
+    badgeEl.textContent = currentTargetLabel;
 
     // 効果音 (Web Audio API)
     let audioCtx = null;
@@ -837,13 +748,6 @@
       if (scanMode === 'single' && messageSent) {
         if (btnReturnHost) btnReturnHost.hidden = false;
         setTimeout(() => window.close(), 550);
-      } else if (scanMode === 'checkout-flow' && messageSent) {
-        setTimeout(() => {
-          scannerBox.classList.remove('success-flash');
-          successOverlay.classList.remove('visible');
-          isCooldown = false;
-          isScanning = true;
-        }, 1200);
       } else {
         setTimeout(() => {
           scannerBox.classList.remove('success-flash');
@@ -854,58 +758,6 @@
         }, 1800);
       }
     }
-
-    window.addEventListener('message', (event) => {
-      if (!event || !event.data) return;
-      if (!trustedParentOrigin || event.origin !== trustedParentOrigin || event.source !== window.opener) {
-        return;
-      }
-      const data = event.data;
-
-      if (data.type === 'UPDATE_SCANNER_STEP') {
-        const step = data.step;
-        const remaining = data.remaining;
-        const target = data.target || 'input-book-id';
-
-        currentTargetInputId = target;
-
-        if (step === 'BOOK_CHECKOUT') {
-          updateBadge(t('badgeRemaining', { count: remaining }), true);
-          
-          if (remaining > 1) {
-            setStatus('step', t('stepRemaining', { count: remaining }));
-            btnFinishCheckout.hidden = true;
-          } else if (remaining === 1) {
-            setStatus('step', t('stepOneDone', { count: 1 }));
-            btnFinishCheckout.hidden = false;
-          }
-        } else if (step === 'COMPLETE') {
-          playBeep(2200, 0.2);
-          btnFinishCheckout.hidden = true;
-          setStatus('success', t('checkoutDone'));
-          setTimeout(() => {
-            window.close();
-          }, 800);
-        }
-      } else if (data.type === 'SCANNER_ERROR') {
-        setStatus('error', data.message || t('errGeneric'));
-        btnFinishCheckout.hidden = true;
-      }
-    });
-
-    btnFinishCheckout.addEventListener('click', () => {
-      playBeep(1960, 0.15);
-      setStatus('success', t('checkoutDone'));
-      btnFinishCheckout.disabled = true;
-
-      postMessageToParent({
-        type: 'FINISH_CHECKOUT_SESSION'
-      });
-
-      setTimeout(() => {
-        window.close();
-      }, 500);
-    });
 
     // 結果コピーボタン（単一責任リスナー：非ブロッキング状態通知）
     btnCopy?.addEventListener('click', () => {
