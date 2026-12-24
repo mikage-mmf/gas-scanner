@@ -783,6 +783,9 @@
       return c;
     }
 
+    // バーコード枠文字（NW-7 / CODE39）を正規化する蔵書固有IDターゲット (本体 index.html と契約一致)
+    const BOOK_BARCODE_TARGETS = new Set(['reg-book-id', 'input-discard-book-id', 'shelf-move-barcode-input']);
+
     function onCodeScanned(decodedText) {
       if (!isScanning || isCooldown) return;
       const rawCode = decodedText.trim();
@@ -790,7 +793,7 @@
 
       let code = rawCode.replace(/[-\s]/g, '').toUpperCase();
 
-      if (currentTargetInputId === 'input-book-id' || currentTargetInputId === 'input-return-book-id' || currentTargetInputId === 'reg-book-id' || currentTargetInputId === 'input-discard-book-id') {
+      if (BOOK_BARCODE_TARGETS.has(currentTargetInputId)) {
         code = cleanBookBarcode(rawCode);
       }
 
@@ -952,4 +955,5 @@
       await startCamera();
     });
   </script>
+</body>
 </html>
